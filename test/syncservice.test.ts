@@ -101,12 +101,12 @@ describe("SyncService", () => {
       await expect(service.pushToAgent("ghost-agent", payload)).resolves.toBeUndefined();
     });
 
-    it("推送到无法连接的 endpoint 应静默忽略（不抛出异常）", async () => {
+    it("推送到无法连接的 endpoint 应抛出异常（由 broadcastSync 统一 catch）", async () => {
       writeFileSync(REGISTRY_PATH, JSON.stringify([
         { agentId: "unreachable", endpoint: "http://localhost:19999" },
       ]));
       const payload: SyncPayload = { docs: [], masterVersion: Date.now() };
-      await expect(service.pushToAgent("unreachable", payload)).resolves.toBeUndefined();
+      await expect(service.pushToAgent("unreachable", payload)).rejects.toThrow();
     });
   });
 
@@ -118,14 +118,14 @@ describe("SyncService", () => {
       expect(result).toEqual({ success: 0, failed: 0 });
     });
 
-    it("所有 Agent 都不可达时 failed 应等于注册数量", async () => {
+    it("所有 Agent 都不可达时 failed 应精确等于注册数量", async () => {
       writeFileSync(REGISTRY_PATH, JSON.stringify([
         { agentId: "a1", endpoint: "http://localhost:19991" },
         { agentId: "a2", endpoint: "http://localhost:19992" },
       ]));
       const result = await service.broadcastSync();
-      // success + failed 应等于注册 Agent 数量
-      expect(result.success + result.failed).toBe(2);
+      expect(result.failed).toBe(2);
+      expect(result.success).toBe(0);
     });
   });
 });

@@ -55,18 +55,14 @@ export class SyncServiceImpl extends SyncService {
     const agents = await this.readRegistry();
     const agent = agents.find(a => a.agentId === agentId);
     if (!agent) return;
-    try {
-      const res = await fetch(`${agent.endpoint}/sync/push`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
-        signal: AbortSignal.timeout(10_000),
-      });
-      if (!res.ok) {
-        console.error(`[SyncService] pushToAgent failed: agentId=${agentId} status=${res.status}`);
-      }
-    } catch (e) {
-      console.error(`[SyncService] pushToAgent error: agentId=${agentId}`, e);
+    const res = await fetch(`${agent.endpoint}/sync/push`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) {
+      throw new Error(`[SyncService] pushToAgent failed: agentId=${agentId} status=${res.status}`);
     }
   }
 
@@ -85,7 +81,8 @@ export class SyncServiceImpl extends SyncService {
         try {
           await this.pushToAgent(agent.agentId, payload);
           success++;
-        } catch {
+        } catch (e) {
+          console.error(`[SyncService] pushToAgent error: agentId=${agent.agentId}`, e);
           failed++;
         }
       })
